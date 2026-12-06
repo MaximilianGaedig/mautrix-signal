@@ -116,6 +116,29 @@ func (mc *MessageConverter) ToSignal(
 			dm.BodyRanges = bodyRanges
 		}
 		dm.Attachments = []*signalpb.AttachmentPointer{att}
+	case event.MsgUnstableGallery:
+		// An MSC4274 gallery is one Signal message with several attachments, which is how
+		// Signal clients send an album. The gallery's body is the caption of the whole album.
+		items := content.GetGalleryItems()
+		if len(items) == 0 || len(items) > MaxGalleryAttachments {
+			return nil, fmt.Errorf("%w: a gallery needs 1 to %d items, got %d", bridgev2.ErrUnsupportedMessageType, MaxGalleryAttachments, len(items))
+		}
+		dm.Attachments = make([]*signalpb.AttachmentPointer, 0, len(items))
+		for i, item := range items {
+			convertFile := mc.convertFileToSignal
+			if mc.convertFile != nil {
+				convertFile = mc.convertFile
+			}
+			att, err := convertFile(ctx, evt, item)
+			if err != nil {
+				return nil, fmt.Errorf("failed to convert gallery item %d: %w", i, err)
+			}
+			dm.Attachments = append(dm.Attachments, att)
+		}
+		if body != "" {
+			dm.Body = proto.String(body)
+			dm.BodyRanges = bodyRanges
+		}
 	case event.MessageType(event.EventSticker.Type):
 		if content.FileName == "" {
 			content.FileName = "sticker" + exmime.ExtensionFromMimetype(content.Info.MimeType)
@@ -168,6 +191,9 @@ func (mc *MessageConverter) ToSignal(
 }
 
 const maxInlineBodySize = 2 * 1024
+
+// MaxGalleryAttachments is the most attachments Signal clients put in one message.
+const MaxGalleryAttachments = 32
 
 func (mc *MessageConverter) uploadLongText(ctx context.Context, dm *signalpb.DataMessage) error {
 	body := dm.GetBody()

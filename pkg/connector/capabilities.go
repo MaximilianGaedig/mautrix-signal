@@ -40,7 +40,7 @@ func supportedIfFFmpeg() event.CapabilitySupportLevel {
 }
 
 func capID() string {
-	base := "fi.mau.signal.capabilities.2026_10_21_mxg1"
+	base := "fi.mau.signal.capabilities.2026_12_06_mxg1"
 	if ffmpeg.Supported() {
 		return base + "+ffmpeg"
 	}
@@ -145,6 +145,12 @@ var signalCaps = &event.RoomFeatures{
 			},
 			Caption: event.CapLevelFullySupported,
 			MaxSize: MaxFileSize,
+		},
+		// MSC4274 galleries are sent as one message with several attachments. Each item is
+		// checked against the entry of its own type; this entry covers the album's caption.
+		event.MsgUnstableGallery: {
+			Caption:          event.CapLevelFullySupported,
+			MaxCaptionLength: MaxTextLength,
 		},
 	},
 	State: event.StateFeatureMap{

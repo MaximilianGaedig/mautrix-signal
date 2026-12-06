@@ -23,6 +23,7 @@ import (
 	"github.com/google/uuid"
 	"maunium.net/go/mautrix/bridgev2"
 	"maunium.net/go/mautrix/bridgev2/networkid"
+	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
 	"go.mau.fi/mautrix-signal/pkg/msgconv/matrixfmt"
@@ -53,6 +54,8 @@ type MessageConverter struct {
 
 	// storyExists overrides the database lookup for bridged stories (used by tests).
 	storyExists func(ctx context.Context, id networkid.MessageID) bool
+	// convertFile overrides downloading and uploading a file (used by tests).
+	convertFile func(ctx context.Context, evt *event.Event, content *event.MessageEventContent) (*signalpb.AttachmentPointer, error)
 }
 
 func NewMessageConverter(br *bridgev2.Bridge) *MessageConverter {
